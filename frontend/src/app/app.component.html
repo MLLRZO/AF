@@ -1,0 +1,105 @@
+<div class="page">
+  <header class="topo">
+    <div>
+      <p class="eyebrow">CONTROLE FINANCEIRO</p>
+      <h1>Meu Gestor Financeiro</h1>
+      <p class="subtitulo">Organize suas receitas e despesas em um só lugar.</p>
+    </div>
+    <span class="status">● Visão geral</span>
+  </header>
+
+  <section class="resumo">
+    <article class="cartao saldo">
+      <span>Saldo atual</span>
+      <strong>{{ saldo | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</strong>
+      <small>Receitas menos despesas</small>
+    </article>
+    <article class="cartao">
+      <span>Receitas</span>
+      <strong class="verde">{{ receitas | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</strong>
+      <small>Entradas cadastradas</small>
+    </article>
+    <article class="cartao">
+      <span>Despesas</span>
+      <strong class="vermelho">{{ despesas | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</strong>
+      <small>Saídas cadastradas</small>
+    </article>
+  </section>
+
+  <p class="erro" *ngIf="mensagemErro">{{ mensagemErro }}</p>
+
+  <section class="painel">
+    <h2>{{ editandoId ? 'Editar movimentação' : 'Nova movimentação' }}</h2>
+    <form (ngSubmit)="salvar()">
+      <label>Descrição
+        <input name="descricao" [(ngModel)]="formulario.descricao" placeholder="Ex.: Conta de luz" required>
+      </label>
+      <label>Tipo
+        <select name="tipo" [(ngModel)]="formulario.tipo">
+          <option value="receita">Receita</option>
+          <option value="despesa">Despesa</option>
+        </select>
+      </label>
+      <label>Categoria
+        <select name="categoria" [(ngModel)]="formulario.categoria">
+          <option *ngFor="let categoria of categorias" [value]="categoria">{{ categoria }}</option>
+        </select>
+      </label>
+      <label>Valor (R$)
+        <input name="valor" type="number" min="0.01" step="0.01" [(ngModel)]="formulario.valor" required>
+      </label>
+      <label>Data
+        <input name="data" type="date" [(ngModel)]="formulario.data" required>
+      </label>
+      <div class="acoes-form">
+        <button class="primario" type="submit">{{ editandoId ? 'Salvar alterações' : 'Adicionar' }}</button>
+        <button class="secundario" type="button" *ngIf="editandoId" (click)="cancelarEdicao()">Cancelar</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="conteudo">
+    <div class="painel lista-painel">
+      <div class="titulo-linha">
+        <div><h2>Movimentações</h2><p class="muted">Histórico de entradas e saídas</p></div>
+        <button class="atualizar" type="button" (click)="carregar()">Atualizar</button>
+      </div>
+      <div class="filtros">
+        <select aria-label="Filtrar por tipo" [(ngModel)]="filtroTipo" (change)="carregar()">
+          <option value="">Todos os tipos</option><option value="receita">Receitas</option><option value="despesa">Despesas</option>
+        </select>
+        <select aria-label="Filtrar por categoria" [(ngModel)]="filtroCategoria" (change)="carregar()">
+          <option value="">Todas as categorias</option>
+          <option *ngFor="let categoria of categorias" [value]="categoria">{{ categoria }}</option>
+        </select>
+      </div>
+      <div class="tabela-wrap">
+        <table>
+          <thead><tr><th>Descrição</th><th>Categoria</th><th>Data</th><th>Valor</th><th>Ações</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let item of movimentacoes">
+              <td><span class="tipo-ponto" [class.ponto-receita]="item.tipo === 'receita'"></span>{{ item.descricao }}</td>
+              <td><span class="categoria">{{ item.categoria }}</span></td>
+              <td>{{ item.data | date:'dd/MM/yyyy':'':'pt-BR' }}</td>
+              <td [class.verde]="item.tipo === 'receita'" [class.vermelho]="item.tipo === 'despesa'">
+                {{ item.tipo === 'receita' ? '+' : '-' }} {{ item.valor | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}
+              </td>
+              <td class="botoes"><button type="button" (click)="editar(item)">Editar</button><button type="button" class="excluir" (click)="excluir(item)">Excluir</button></td>
+            </tr>
+            <tr *ngIf="movimentacoes.length === 0"><td colspan="5" class="vazio">Nenhuma movimentação encontrada.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="painel grafico">
+      <h2>Despesas por categoria</h2>
+      <p class="muted">Distribuição das despesas cadastradas</p>
+      <div *ngIf="chartData.labels.length; else semDados">
+        <canvas baseChart [type]="'pie'" [data]="chartData" [options]="chartOptions"></canvas>
+      </div>
+      <ng-template #semDados><p class="vazio">Cadastre despesas para visualizar o gráfico.</p></ng-template>
+    </div>
+  </section>
+  <footer>Gestor Financeiro Pessoal • Projeto acadêmico</footer>
+</div>
